@@ -40,8 +40,10 @@ current foundation, not production deployment or answer-quality acceptance.
   keeps its state. Source identity receipts from the preceding reload remain
   evidence of loaded code, independent of later documentation commit hashes.
 
-CRM fixes are committed as860ae55 and archive validation asca748ac. CRM main push
-completed successfully. RAG publication and final remote verification follow.
+CRM fixes are committed as860ae55 and archive validation asca748ac. RAG code and
+evidence are committed as4c6d23c. Both main pushes completed successfully; fresh
+fetch and ls-remote independently confirmed these remote heads. A documentation
+follow-up records this verified publication without changing runtime code.
 
 Remaining limitations: factual usefulness, known RAG/MySQL baseline failures,
 supplier OFD HTTP400, temporary HTTPS domain rotation, owner mobile UX acceptance,
