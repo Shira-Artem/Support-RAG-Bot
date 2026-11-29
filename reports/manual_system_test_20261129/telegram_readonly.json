@@ -1,0 +1,13 @@
+{
+  "getMe": {
+    "http": 200,
+    "ok": true,
+    "username": "SellerCrm_bot"
+  },
+  "getWebhookInfo": {
+    "http": 200,
+    "ok": true,
+    "webhook_configured": false,
+    "pending_updates": 0
+  }
+}

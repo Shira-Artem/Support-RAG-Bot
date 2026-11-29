@@ -1,0 +1,12 @@
+{
+  "result": "PASS",
+  "rag_status": "clarify",
+  "question": "«У меня ошибка 234",
+  "database": "crm_rag_ci",
+  "choice_text": "Сообщение сохранено. Нажмите «Новый вопрос» — отвечу здесь, повторять текст не нужно. Продолжить обращение можно в чате со специалистом.",
+  "seconds": 9.94,
+  "status": "answered",
+  "answer": "Какой производитель оборудования используется?",
+  "old_case_preserved": "queue",
+  "actual_telegram_delivery": false
+}

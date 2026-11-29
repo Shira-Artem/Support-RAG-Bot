@@ -1,0 +1,39 @@
+{
+  "api": {
+    "pid": 2292,
+    "matched": 42,
+    "total": 42
+  },
+  "crm-support": {
+    "pid": 17912,
+    "matched": 77,
+    "total": 77
+  },
+  "crm-pilot": {
+    "pid": 9564,
+    "matched": 77,
+    "total": 77
+  },
+  "rag": {
+    "http": 200,
+    "body": {
+      "status": "ok",
+      "state": "ok",
+      "index": "green"
+    }
+  },
+  "crm": {
+    "http": 200,
+    "body": {
+      "status": "ok",
+      "rag_enabled": true,
+      "pilot_mode": true,
+      "operator_mode": "native_queue",
+      "delivery_enabled": true
+    }
+  },
+  "https_support": {
+    "http": 200,
+    "composer": true
+  }
+}

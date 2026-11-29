@@ -473,7 +473,7 @@ def test_rejected_entity_cannot_satisfy_vendor_scope_gate(monkeypatch, tmp_path)
     assert answer.clarification_slot in {"service", "manufacturer"}
 
 
-def test_error_fact_without_confirmed_manufacturer_is_attributed_and_fact_only(tmp_path):
+def test_error_report_without_confirmed_manufacturer_asks_scope_instead_of_echoing_code(tmp_path):
     source = "evotor/fn/fn-234.md"
     doc_id, heading = "evotor-fn-234-360005580254", "Первое различение причины"
     body = (HISTORICAL_KB_ROOT / "data/knowledge" / source).read_text(encoding="utf-8").split("---", 2)[2].strip()
@@ -489,15 +489,13 @@ def test_error_fact_without_confirmed_manufacturer_is_attributed_and_fact_only(t
     answer = asyncio.run(SourceFirstService(OneResult(retrieval), settings(tmp_path), HISTORICAL_KB_ROOT)
                          .answer(question, state=state,
                              coordinator_decision={"route": "technical_action", "current_subgoal": question}))
-    assert answer.scenario == "answer"
-    assert answer.clarification_slot is None
-    assert "Статья производителя связывает код ФН 234" in answer.text
-    assert "Область источника: Эвотор" in answer.text
-    assert "модель оборудования не подтверждена" in answer.text.lower()
+    assert answer.scenario == "clarify"
+    assert answer.clarification_slot == "manufacturer"
+    assert "производитель" in answer.text.lower()
+    assert "Область источника" not in answer.text
     assert "Проверьте" not in answer.text and "Настройки →" not in answer.text
     gate = answer.retrieval_diagnostics["source_scope_gate"]
-    assert gate["attributed_fact_only"] is True
-    assert gate["customer_scope_confirmed"] is False
+    assert gate["eligible_source_count"] == 0
 
 
 def test_same_error_applicability_gate_covers_incident_information_and_definition_queries(tmp_path):

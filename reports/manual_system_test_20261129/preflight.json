@@ -1,0 +1,75 @@
+{
+  "api_runtime": {
+    "pid": 7396,
+    "started_at": "2026-11-29T13:29:49.747522+00:00",
+    "matched": 42,
+    "total": 42,
+    "mismatches": []
+  },
+  "crm_runtime": {
+    "pid": 24744,
+    "started_at": "2026-11-29T13:29:49.869610+00:00",
+    "matched": 77,
+    "total": 77,
+    "mismatches": []
+  },
+  "poller_runtime": {
+    "pid": 12268,
+    "started_at": "2026-11-29T13:29:50.317844+00:00",
+    "matched": 77,
+    "total": 77,
+    "mismatches": []
+  },
+  "crm_health": {
+    "http": 200,
+    "body": {
+      "status": "ok",
+      "rag_enabled": true,
+      "pilot_mode": true,
+      "operator_mode": "native_queue",
+      "delivery_enabled": true
+    }
+  },
+  "rag_ready": {
+    "http": 200,
+    "body": {
+      "status": "ok",
+      "state": "ok",
+      "index": "green"
+    }
+  },
+  "https/healthz": {
+    "http": 200,
+    "composer": null
+  },
+  "https/support": {
+    "http": 200,
+    "composer": true
+  },
+  "synthetic_rag_smoke": {
+    "http": 200,
+    "seconds": 10.62,
+    "body": {
+      "contract_version": "1",
+      "ticket_id": "manual-startup-20261129:df862a5a131e489592fdbeaeb75a6486",
+      "message_id": "smoke1",
+      "revision": 1,
+      "reply_id": "c7be0f015d6b46afae75771e390c35a4",
+      "answer": "ОФД принимает фискальные документы, которые отправляет касса, проверяет их целостность и корректность, а затем передаёт в Федеральную налоговую службу. Он хранит эти документы в течение установленного срока и обеспечивает их доступ для проверки со стороны налоговых органов.",
+      "status": "answered",
+      "sources": [],
+      "escalation_reason": null,
+      "diagnostics": {
+        "provider": "hubris",
+        "model": "openai/gpt-oss-20b",
+        "understanding_model": "openai/gpt-oss-20b",
+        "answer_used_model": 1,
+        "generation_status": "generated",
+        "validation_status": "general_knowledge_scope_checked",
+        "duration_ms": 2038,
+        "collection": "knowledge_kb_b2_integrated_20261119"
+      }
+    }
+  },
+  "synthetic_ack_not_published": 200
+}

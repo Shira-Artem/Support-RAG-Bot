@@ -1,0 +1,76 @@
+{
+  "runtime": {
+    "api": {
+      "pid": 11852,
+      "matched": 42,
+      "total": 42,
+      "mismatches": []
+    },
+    "crm": {
+      "pid": 3272,
+      "matched": 77,
+      "total": 77,
+      "mismatches": []
+    },
+    "poller": {
+      "pid": 16056,
+      "matched": 77,
+      "total": 77,
+      "mismatches": []
+    }
+  },
+  "ready": [
+    200,
+    {
+      "status": "ok",
+      "state": "ok",
+      "index": "green"
+    }
+  ],
+  "health": [
+    200,
+    {
+      "status": "ok",
+      "rag_enabled": true,
+      "pilot_mode": true,
+      "operator_mode": "stub",
+      "delivery_enabled": true
+    }
+  ],
+  "current_public_url": "https://4586a7f9322e99.app.lhr.life",
+  "public_health": [
+    200,
+    {
+      "status": "ok",
+      "rag_enabled": true,
+      "pilot_mode": true,
+      "operator_mode": "stub",
+      "delivery_enabled": true
+    }
+  ],
+  "public_synthetic_feed": {
+    "http": 200,
+    "messages": 50,
+    "unique_ids": 50
+  },
+  "unauthenticated_feed_http": 401,
+  "inflight": [],
+  "call_requests": 0,
+  "owned_human_cases": 0,
+  "owner_deliveries": [
+    {
+      "id": 72,
+      "state": "sent",
+      "channel": "telegram",
+      "remote_message_id": "14577",
+      "author_kind": "assistant"
+    },
+    {
+      "id": 38,
+      "state": "sent",
+      "channel": "telegram",
+      "remote_message_id": "14575",
+      "author_kind": "assistant"
+    }
+  ]
+}

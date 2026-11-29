@@ -35,6 +35,7 @@ Thumbs.db
 *.log
 *.pid
 .local/
+.worktrees/
 
 # Raw scraped pages should be reviewed before publication
 data/docs/scraped/

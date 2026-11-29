@@ -147,6 +147,17 @@ def test_missing_support_detail_is_typed_and_bounded():
         "scenario_reason": "no_applicable_source_missing_client_detail"}]) is None
 
 
+def test_reported_error_without_any_product_context_asks_context_for_any_code():
+    for code in ('234','77','E908'):
+        state=DialogueState(intent='unknown',operation='diagnose')
+        state.error=Fact.span(code,1)
+        detail=_bounded_support_intake(state,[])
+        assert detail[0]=='equipment'
+        assert 'оборудовании' in detail[1] and 'программе' in detail[1]
+        state.task_context.entities={'software':[Fact.span('Программа учёта',1)]}
+        assert _bounded_support_intake(state,[]) is None
+
+
 def test_search_without_scope_asks_for_record_or_period_without_ui_claims():
     state = DialogueState()
     state.intent = "general"

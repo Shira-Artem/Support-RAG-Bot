@@ -888,6 +888,10 @@ def _unconfirmed_error_code_reply(state: DialogueState,
 
 def _missing_support_detail(state: DialogueState) -> tuple[str, str] | None:
     """Choose one intake question from typed task fields when no source fits."""
+    if (state.operation == 'diagnose' and state.error_codes
+            and not any(state.task_entity(slot) for slot in
+                        ('equipment','manufacturer','service','software','integration'))):
+        return 'equipment', 'На каком оборудовании или в какой программе появляется ошибка? Уточните название и модель.'
     if state.intent == "receipt" and state.operation == "search" and not state.parameters:
         return "period", "За какой период или дату нужно найти запись?"
     if (state.operation == "search" and not state.parameters
@@ -3308,19 +3312,6 @@ class SourceFirstService:
                     inapplicable.append({"document_id": item["document_id"], "reason": "confirmed_scope_mismatch"})
                     continue
                 if missing_slots:
-                    # When the article is manufacturer-scoped but contains
-                    # general error facts rather than model instructions, a
-                    # tightly attributed fact-only answer is safer and more
-                    # useful than asking for an OFD or inventing applicability.
-                    if (not mismatch and hardware_scope and not scope.get("model")
-                            and missing_slots == ["manufacturer"]
-                            and scope.get("manufacturer")
-                            and state.operation == "diagnose"):
-                        fact_sections = [section for section in [item]
-                            if any(evidence_kind(sentence, section["section"]) == "fact"
-                                   for sentence in statements(section["text"]))]
-                        if fact_sections:
-                            scoped_limitations.extend(fact_sections)
                     unknown_slots = set(state.task_context.unknown_facts if state.task_context else [])
                     askable_missing = [field for field in missing_slots
                                        if ("equipment" if field == "model" else field) not in unknown_slots]
@@ -3340,14 +3331,6 @@ class SourceFirstService:
                 limitation_docs = {item["document_id"] for item in scoped_limitations}
                 if len(limitation_docs) == 1 and scoped_limitations:
                     selected_limit = scoped_limitations[0]
-                    if (state.operation == "diagnose" and not selected_limit["scope"].get("model")
-                            and selected_limit["scope"].get("manufacturer")):
-                        base["retrieval_diagnostics"]["source_scope_gate"].update({
-                            "reason": "attributed_general_error_fact_only",
-                            "attributed_fact_only": True,
-                            "customer_scope_confirmed": False})
-                        return await self._coordinated_information_answer(user_message, state,
-                            scoped_limitations, {"current_subgoal": user_message}, started, base)
                     path = self.root / selected_limit["source"]
                     if sha256(path.read_bytes()).hexdigest() != selected_limit["source_sha256"]:
                         return self._escalate("Источник изменился во время обработки запроса. Запросите специалиста.",

@@ -885,11 +885,10 @@ def test_bplus_semantic_recovery_reaches_local_approved_retrieval(monkeypatch, t
         assert trace["route"] in {"answer", "clarify"}
         assert trace["coordinator_decision"]["route"] == "technical_action"
         assert trace["stage_call_counts"]["actual_provider_calls"] == 0
-    assert fn["route"] == "answer"
-    assert fn["source_scope_reason"] == "attributed_general_error_fact_only"
-    assert [item["source"] for item in fn["selected_sources"]] == ["evotor/fn/fn-234.md"]
-    assert "Область источника: Эвотор" in fn["final_reply"]
-    assert "Статья производителя связывает код ФН 234" in fn["final_reply"]
+    assert fn["route"] == "clarify"
+    assert fn["source_scope_reason"] == "customer_confirmed_scope_required_for_procedures"
+    assert "производитель" in fn["final_reply"].lower()
+    assert "Область источника" not in fn["final_reply"]
     assert "Проверьте" not in fn["final_reply"] and "Настройки →" not in fn["final_reply"]
     assert [item["source"] for item in evotor["selected_sources"]] == [
         "evotor/ofd/evotor-7-3-ofd-connection.md"]

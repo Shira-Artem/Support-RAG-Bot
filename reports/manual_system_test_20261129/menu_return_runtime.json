@@ -1,0 +1,33 @@
+{
+  "crm-support": {
+    "pid": 11232,
+    "started_at": "2026-11-29T14:53:56.007843+00:00",
+    "matched": 77,
+    "total": 77
+  },
+  "crm-pilot": {
+    "pid": 15996,
+    "started_at": "2026-11-29T14:53:56.191272+00:00",
+    "matched": 77,
+    "total": 77
+  },
+  "health": {
+    "http": 200,
+    "body": {
+      "status": "ok",
+      "rag_enabled": true,
+      "pilot_mode": true,
+      "operator_mode": "native_queue",
+      "delivery_enabled": true
+    }
+  },
+  "public_page": {
+    "http": 200,
+    "new_asset_version": true
+  },
+  "public_script": {
+    "http": 200,
+    "matches_disk": true,
+    "menu_link": true
+  }
+}

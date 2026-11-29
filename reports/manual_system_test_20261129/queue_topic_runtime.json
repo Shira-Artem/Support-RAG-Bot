@@ -1,0 +1,25 @@
+{
+  "crm-support": {
+    "pid": 24416,
+    "matched": 77,
+    "total": 77,
+    "started_at": "2026-11-29T14:13:47.404572+00:00"
+  },
+  "crm-pilot": {
+    "pid": 18672,
+    "matched": 77,
+    "total": 77,
+    "started_at": "2026-11-29T14:13:47.587143+00:00"
+  },
+  "health": {
+    "status": "ok",
+    "rag_enabled": true,
+    "pilot_mode": true,
+    "operator_mode": "native_queue",
+    "delivery_enabled": true
+  },
+  "https_support": {
+    "http": 200,
+    "composer": true
+  }
+}
