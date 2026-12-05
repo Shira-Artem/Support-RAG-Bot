@@ -12,6 +12,7 @@ import json
 import os
 from pathlib import Path
 import re
+import threading
 import time
 from uuid import uuid4
 
@@ -34,6 +35,7 @@ class SupportGateway:
         self.store = ConversationStore(Path(path))
         self.runtime_factory = runtime_factory
         self.runtime = None
+        self._runtime_lock = threading.Lock()
         self.timeout = timeout
         with self.store.connect() as db:
             db.executescript('''
@@ -46,6 +48,17 @@ class SupportGateway:
                     response TEXT, answer_json TEXT, assistant_id INTEGER,
                     PRIMARY KEY(ticket,message));
             ''')
+
+    def _get_runtime(self):
+        if self.runtime is None:
+            with self._runtime_lock:
+                if self.runtime is None:
+                    if self.runtime_factory is None:
+                        from app.support_runtime import build_support_runtime
+                        self.runtime = build_support_runtime(self.store)
+                    else:
+                        self.runtime = self.runtime_factory(self.store)
+        return self.runtime
 
     def state(self, ticket):
         with self.store.connect() as db:
@@ -138,14 +151,9 @@ class SupportGateway:
                 generation_status='error', scenario='escalate', scenario_reason='interrupted_generation'))
         assistant_id = None
         try:
-            if self.runtime is None:
-                if self.runtime_factory is None:
-                    from app.support_runtime import build_support_runtime
-                    self.runtime = build_support_runtime(self.store)
-                else:
-                    self.runtime = self.runtime_factory(self.store)
+            runtime = self._get_runtime()
             async with asyncio.timeout(self.timeout):
-                assistant_id, answer = await run_turn(self.runtime, conversation, payload['text'], 0, source_first=True)
+                assistant_id, answer = await run_turn(runtime, conversation, payload['text'], 0, source_first=True)
         except Exception as exc:
             # Do not expose raw provider errors or retry ambiguous paid calls.
             with self.store.connect() as db:
@@ -216,7 +224,6 @@ def support_router(gateway_factory=None):
     def ready():
         try:
             from app.config import get_settings
-            from qdrant_client import QdrantClient
             settings = get_settings(require_telegram_allowlist=False)
             if settings.rag_engine != 'source_first':
                 raise ValueError('SourceFirst not configured')
@@ -225,13 +232,8 @@ def support_router(gateway_factory=None):
             with service().store.connect() as db:
                 if db.execute('PRAGMA quick_check').fetchone()[0] != 'ok':
                     raise ValueError('State unavailable')
-            client = QdrantClient(url=os.getenv('QDRANT_URL', 'http://127.0.0.1:6333'), timeout=3)
-            try:
-                index = client.get_collection(os.environ['QDRANT_COLLECTION'])
-                if str(index.status) != 'green' or not index.points_count:
-                    raise ValueError('Index unavailable')
-            finally:
-                client.close()
+            from app.runtime import validate_collection
+            validate_collection(settings=settings)
             return {'status': 'ok', 'state': 'ok', 'index': 'green'}
         except Exception:
             raise HTTPException(503, 'dependencies_unavailable') from None

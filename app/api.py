@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 from contextlib import asynccontextmanager
-import os
 
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
@@ -20,9 +19,15 @@ class SearchRequest(BaseModel):
 def create_app(retriever: Retriever | None = None, *, support_factory=None) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI):
-        if app.state.retriever is None:
-            app.state.retriever = build_retriever(require_existing=bool(os.getenv('RAG_SERVICE_TOKEN')))
-        yield
+        owns_qdrant_client = app.state.retriever is None
+        try:
+            if app.state.retriever is None:
+                app.state.retriever = build_retriever(require_existing=True)
+            yield
+        finally:
+            if owns_qdrant_client:
+                from app.runtime import close_qdrant_clients
+                close_qdrant_clients()
 
     app = FastAPI(title="Support RAG API", version="1.0.0", lifespan=lifespan)
     app.state.retriever = retriever

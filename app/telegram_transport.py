@@ -15,3 +15,8 @@ class ConnectionRetryHTTPXRequest(HTTPXRequest):
             return await retry_connection(lambda: parent(*args, **kwargs),
                                           stage="telegram_bootstrap", attempts=9)
         return await retry_connection(lambda: parent(*args, **kwargs), stage="telegram")
+
+
+def build_telegram_request(proxy_url: str = "") -> ConnectionRetryHTTPXRequest:
+    """Construct the shared Telegram transport with an optional HTTP(S)/SOCKS proxy."""
+    return ConnectionRetryHTTPXRequest(proxy=proxy_url.strip() or None)

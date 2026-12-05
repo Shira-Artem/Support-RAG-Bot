@@ -35,6 +35,11 @@ class Settings:
     ai_coordinator_enabled: bool = False
     semantic_evidence_selector_enabled: bool = False
     semantic_composer_enabled: bool = False
+    qdrant_mode: str = "server"
+    qdrant_url: str = "http://127.0.0.1:6333"
+    qdrant_local_path: Path = ROOT_DIR / ".local" / "qdrant"
+    qdrant_collection: str = "knowledge_v1"
+    telegram_proxy: str = ""
 
 
 def _bool_env(name: str, default: bool = False) -> bool:
@@ -61,6 +66,30 @@ def get_settings(*, require_telegram_allowlist: bool = True) -> Settings:
     source_first_ids = frozenset(int(item.strip()) for item in source_id_value.split(",") if item.strip())
     if engine == "source_first" and not source_first_ids and require_telegram_allowlist:
         raise ValueError("SOURCE_FIRST_TELEGRAM_IDS is required when RAG_ENGINE=source_first")
+    qdrant_mode = os.getenv("QDRANT_MODE", "server").strip().lower()
+    if qdrant_mode not in {"server", "local"}:
+        raise ValueError("QDRANT_MODE must be server or local")
+    raw_local_path = os.getenv("QDRANT_LOCAL_PATH", ".local/qdrant").strip()
+    if not raw_local_path:
+        raise ValueError("QDRANT_LOCAL_PATH must not be empty")
+    local_path = Path(raw_local_path).expanduser()
+    if not local_path.is_absolute():
+        local_path = ROOT_DIR / local_path
+    try:
+        local_path = local_path.resolve()
+    except (OSError, RuntimeError) as exc:
+        raise ValueError("QDRANT_LOCAL_PATH is not a valid path") from exc
+    if qdrant_mode == "local":
+        if local_path.exists() and not local_path.is_dir():
+            raise ValueError("QDRANT_LOCAL_PATH must point to a directory")
+        writable_parent = local_path if local_path.exists() else local_path.parent
+        while not writable_parent.exists() and writable_parent != writable_parent.parent:
+            writable_parent = writable_parent.parent
+        if not writable_parent.is_dir() or not os.access(writable_parent, os.R_OK | os.W_OK):
+            raise ValueError("QDRANT_LOCAL_PATH parent must be a readable, writable directory")
+    collection = os.getenv("QDRANT_COLLECTION", "knowledge_v1").strip()
+    if not collection:
+        raise ValueError("QDRANT_COLLECTION must not be empty")
     return Settings(
         telegram_bot_token=os.getenv("TELEGRAM_BOT_TOKEN", "").strip(),
         openrouter_api_key=os.getenv("OPENROUTER_API_KEY", "").strip(),
@@ -83,6 +112,11 @@ def get_settings(*, require_telegram_allowlist: bool = True) -> Settings:
         ai_coordinator_enabled=_bool_env("AI_COORDINATOR_ENABLED", False),
         semantic_evidence_selector_enabled=_bool_env("SEMANTIC_EVIDENCE_SELECTOR_ENABLED", False),
         semantic_composer_enabled=_bool_env("SEMANTIC_COMPOSER_ENABLED", False),
+        qdrant_mode=qdrant_mode,
+        qdrant_url=os.getenv("QDRANT_URL", "http://127.0.0.1:6333").strip(),
+        qdrant_local_path=local_path,
+        qdrant_collection=collection,
+        telegram_proxy=os.getenv("TELEGRAM_PROXY", "").strip(),
     )
 
 
