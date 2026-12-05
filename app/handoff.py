@@ -18,6 +18,7 @@ class HandoffSettings:
     specialist_chat_id: str = ""
     state_path: Path = Path(".local/handoff_outbox.json")
     approved_chat_id: str = ""
+    proxy_url: str = ""
 
     @classmethod
     def from_env(cls) -> "HandoffSettings":
@@ -28,6 +29,7 @@ class HandoffSettings:
             specialist_chat_id=os.getenv("TELEGRAM_SPECIALIST_CHAT_ID", "").strip(),
             state_path=Path(os.getenv("HANDOFF_STATE_PATH", ".local/handoff_outbox.json")),
             approved_chat_id=os.getenv("HANDOFF_APPROVED_CHAT_ID", "").strip(),
+            proxy_url=os.getenv("TELEGRAM_PROXY", "").strip(),
         )
 
     @property
@@ -44,15 +46,18 @@ class MessageTransport(Protocol):
 class TelegramBotApiTransport:
     """Thin Telegram Bot API adapter. No instance is created unless explicitly enabled."""
 
-    def __init__(self, token: str):
+    def __init__(self, token: str, proxy_url: str = ""):
         if not token.strip():
             raise ValueError("Telegram bot token is required")
         self._token = token
+        self._proxy_url = proxy_url
 
     async def send_message(self, chat_id: str, text: str) -> object:
         from telegram import Bot
+        from app.telegram_transport import build_telegram_request
 
-        async with Bot(self._token) as bot:
+        request = build_telegram_request(self._proxy_url)
+        async with Bot(self._token, request=request) as bot:
             message = await bot.send_message(chat_id=chat_id, text=text)
         # python-telegram-bot returns a Message only after Telegram's ok=true response.
         if not getattr(message, "message_id", None) or str(message.chat_id) != str(chat_id):

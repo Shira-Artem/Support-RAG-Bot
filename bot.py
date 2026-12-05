@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import atexit
 import logging
 import os
 from pathlib import Path
@@ -20,11 +21,10 @@ from app.expert_store import ExpertStore
 from app.expert_telegram import ExpertTelegram
 from app.source_first_service import SourceFirstService
 from app.secret_safety import redact_client_secrets, with_secret_warning
-from app.telegram_transport import ConnectionRetryHTTPXRequest
+from app.telegram_transport import build_telegram_request
 from app.dialogue_understanding import UnderstandingError, understand_message, understanding_to_dict
 from app.handoff import HandoffService, HandoffSettings, TelegramBotApiTransport, specialist_request
 from app.groq_rate_limit import allowlist_local_tpm_bypass
-from qdrant_client import QdrantClient
 
 
 logging.basicConfig(
@@ -40,13 +40,11 @@ settings = get_settings()
 if settings.rag_engine == "source_first":
     if os.getenv("RAG_BACKEND", "qdrant").strip().lower() != "qdrant":
         raise RuntimeError("Source-first requires the existing Qdrant backend")
-    qdrant_check = QdrantClient(url=os.getenv("QDRANT_URL", "http://127.0.0.1:6333"), timeout=15)
-    selected_collection = os.getenv("QDRANT_COLLECTION", "knowledge_v1")
-    if not qdrant_check.collection_exists(selected_collection):
-        raise RuntimeError("Configured Qdrant collection does not exist; refusing to create it")
-    if not (qdrant_check.get_collection(selected_collection).points_count or 0):
-        raise RuntimeError("Configured Qdrant collection is empty; refusing Source-first startup")
+    from app.runtime import validate_collection
+    validate_collection()
 rag = build_answer_rag(settings.docs_dir)
+from app.runtime import close_qdrant_clients
+atexit.register(close_qdrant_clients)
 answer_service = AnswerService(rag, settings)
 source_first_service = SourceFirstService(rag, settings, settings.docs_dir.parent.parent)
 expert_db_path = os.getenv("EXPERT_DB_PATH")
@@ -56,7 +54,7 @@ conversation_db_path = os.getenv("CONVERSATION_DB_PATH")
 conversations = ConversationStore(Path(conversation_db_path)) if conversation_db_path else ConversationStore()
 handoff_settings = HandoffSettings.from_env()
 handoff_service = HandoffService(handoff_settings,
-    TelegramBotApiTransport(handoff_settings.bot_token) if handoff_settings.ready else None,
+    TelegramBotApiTransport(handoff_settings.bot_token, handoff_settings.proxy_url) if handoff_settings.ready else None,
     progress_provider=conversations.progress_summary)
 MENU = ReplyKeyboardMarkup([["Свободный диалог", "Экспертное тестирование"]], resize_keyboard=True)
 FREE_MENU = ReplyKeyboardMarkup([["Новый диалог", "В меню"]], resize_keyboard=True)
@@ -332,8 +330,8 @@ def main() -> None:
 
     # Sequential updates prevent resets/mode changes racing an in-flight answer.
     app = (Application.builder().token(settings.telegram_bot_token)
-           .request(ConnectionRetryHTTPXRequest())
-           .get_updates_request(ConnectionRetryHTTPXRequest())
+           .request(build_telegram_request(settings.telegram_proxy))
+           .get_updates_request(build_telegram_request(settings.telegram_proxy))
            .concurrent_updates(False).build())
     expert_store.recover_pending()
     conversations.recover_pending()
