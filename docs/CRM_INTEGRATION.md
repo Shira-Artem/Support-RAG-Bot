@@ -69,5 +69,5 @@ Content-Type: application/json
 ## Миграции CRM
 
 Перед включением интеграции примените основную схему CRM и миграции поддержки командой
-`tools/apply_support_schema.py --env-file <private-db-env>`, включая `0009_staff_notifications`.
+`tools/apply_support_schema.py --env-file <private-db-env>`, включая `0009_staff_notifications` и `0010_crm_case_read_state`.
 Отдельную миграцию `0008_rag` примените командой `tools/apply_rag_schema.py --env-file <private-db-env>`.
