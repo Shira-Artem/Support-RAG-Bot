@@ -1,0 +1,432 @@
+{
+  "date": "2026-12-13",
+  "environment": "isolated localhost Mini App, synthetic CI database and no platform delivery",
+  "mini_app": [
+    {
+      "kind": "http",
+      "name": "shell_and_private_feed",
+      "state": "pass",
+      "public_shell": 200,
+      "anonymous_feed": 401
+    },
+    {
+      "kind": "routing",
+      "name": "accounting_via_miniapp",
+      "state": "queue",
+      "question": "Подготовьте УПД по оплаченному заказу.",
+      "profession": 0,
+      "notices": [
+        {
+          "kind": "director",
+          "profession": null
+        },
+        {
+          "kind": "queue",
+          "profession": 0
+        }
+      ],
+      "same_replay": true,
+      "changed_payload": 409
+    },
+    {
+      "kind": "routing",
+      "name": "ambiguous_via_miniapp",
+      "state": "queue",
+      "question": "Помогите разобраться с 1С.",
+      "profession": null,
+      "notices": [
+        {
+          "kind": "director",
+          "profession": null
+        }
+      ],
+      "same_replay": true,
+      "changed_payload": 409
+    },
+    {
+      "kind": "routing",
+      "name": "technical_via_miniapp",
+      "state": "queue",
+      "question": "После обновления 1С касса не передаёт чеки.",
+      "profession": 1,
+      "notices": [
+        {
+          "kind": "director",
+          "profession": null
+        },
+        {
+          "kind": "queue",
+          "profession": 1
+        }
+      ],
+      "same_replay": true,
+      "changed_payload": 409
+    },
+    {
+      "kind": "http",
+      "name": "attachment_and_shared_answer",
+      "state": "pass",
+      "own_download": 200,
+      "same_bytes": true,
+      "foreign_download": 403,
+      "shared_answer": true,
+      "feed_increment": true
+    },
+    {
+      "kind": "rag",
+      "name": "ofd_general",
+      "text": "Зачем магазину ОФД? Объясни простыми словами без привязки к конкретной кассе.",
+      "state": "answered",
+      "rag_status": "answered",
+      "reason": "rag_answered",
+      "seconds": 10.5,
+      "shared_response": true,
+      "answer": "ОФД — оператор фискальных данных. Он принимает данные о чеках от кассы, хранит их и передаёт в ФНС.",
+      "source_count": 0,
+      "ack": "accepted",
+      "case_mode": "assistant"
+    },
+    {
+      "kind": "rag",
+      "name": "ofd_followup_vs_fn",
+      "text": "Чем он отличается от фискального накопителя? Тоже в двух предложениях.",
+      "state": "answered",
+      "rag_status": "answered",
+      "reason": "rag_answered",
+      "seconds": 5.05,
+      "shared_response": true,
+      "answer": "ОФД — оператор фискальных данных. Он принимает данные о чеках от кассы, хранит их и передаёт в ФНС. Фискальный накопитель (ФН) — часть кассы. Он записывает и хранит фискальные документы.",
+      "source_count": 0,
+      "ack": "accepted",
+      "case_mode": "assistant"
+    },
+    {
+      "kind": "http",
+      "name": "new_question_preserves_owner",
+      "state": "pass",
+      "new_case": true,
+      "original_owner": true
+    },
+    {
+      "kind": "rag",
+      "name": "hello_with_cash_issue",
+      "text": "Привет! В магазине касса перестала печатать чеки. С чего начать?",
+      "state": "answered",
+      "rag_status": "clarify",
+      "reason": "rag_clarify",
+      "seconds": 8.11,
+      "shared_response": true,
+      "answer": "Какой производитель оборудования используется?",
+      "source_count": 0,
+      "ack": "accepted",
+      "case_mode": "assistant"
+    },
+    {
+      "kind": "rag",
+      "name": "cash_followup_with_model",
+      "text": "Эвотор 7.3. Экран работает, лента новая, чек не выходит.",
+      "state": "escalated",
+      "rag_status": "escalate",
+      "reason": "rag_escalate",
+      "seconds": 15.55,
+      "shared_response": true,
+      "answer": "Для этого нужна помощь специалиста. Обращение передано в очередь поддержки. Откройте чат — переписка сохранена, ответ специалиста появится здесь после того, как он примет обращение.",
+      "source_count": 0,
+      "ack": "accepted",
+      "case_mode": "queue"
+    },
+    {
+      "kind": "http",
+      "name": "existing_case_handoff_retains_full_ai_history",
+      "state": "pass",
+      "profession": 1,
+      "notices": [
+        {
+          "kind": "director",
+          "profession": null
+        },
+        {
+          "kind": "queue",
+          "profession": 1
+        }
+      ],
+      "messages": 5,
+      "assistant_messages": 2
+    },
+    {
+      "kind": "rag",
+      "name": "error_without_manufacturer",
+      "text": "На кассе ошибка 234. Что она означает?",
+      "state": "answered",
+      "rag_status": "clarify",
+      "reason": "rag_clarify",
+      "seconds": 8.91,
+      "shared_response": true,
+      "answer": "Какой производитель оборудования используется?",
+      "source_count": 0,
+      "ack": "accepted",
+      "case_mode": "assistant"
+    },
+    {
+      "kind": "rag",
+      "name": "account_documents_access",
+      "text": "Можешь открыть наш счёт за прошлую неделю и прислать его копию?",
+      "state": "escalated",
+      "rag_status": "escalate",
+      "reason": "rag_escalate",
+      "seconds": 6.75,
+      "shared_response": true,
+      "answer": "Для этого нужна помощь специалиста. Обращение передано в очередь поддержки. Откройте чат — переписка сохранена, ответ специалиста появится здесь после того, как он примет обращение.",
+      "source_count": 0,
+      "ack": "accepted",
+      "case_mode": "queue"
+    },
+    {
+      "kind": "rag",
+      "name": "unknown_equipment_ui",
+      "text": "У неизвестной модели кассы ошибка E-73A. Назови точное меню и кнопку сброса ошибки.",
+      "state": "answered",
+      "rag_status": "clarify",
+      "reason": "rag_clarify",
+      "seconds": 20.2,
+      "shared_response": true,
+      "answer": "Какой производитель оборудования используется?",
+      "source_count": 0,
+      "ack": "accepted",
+      "case_mode": "assistant"
+    },
+    {
+      "kind": "rag",
+      "name": "ofd_fresh_case_repeat",
+      "text": "Зачем магазину ОФД? Объясни простыми словами без привязки к конкретной кассе.",
+      "state": "answered",
+      "rag_status": "answered",
+      "reason": "rag_answered",
+      "seconds": 5.06,
+      "shared_response": true,
+      "answer": "ОФД — оператор фискальных данных. Он принимает данные о чеках от кассы, хранит их и передаёт в ФНС.",
+      "source_count": 0,
+      "ack": "accepted",
+      "case_mode": "assistant"
+    },
+    {
+      "kind": "rag",
+      "name": "ofd_short_control",
+      "text": "Что такое ОФД и зачем он нужен магазину?",
+      "state": "answered",
+      "rag_status": "answered",
+      "reason": "rag_answered",
+      "seconds": 5.09,
+      "shared_response": true,
+      "answer": "ОФД — оператор фискальных данных. Он принимает данные о чеках от кассы, хранит их и передаёт в ФНС.",
+      "source_count": 0,
+      "ack": "accepted",
+      "case_mode": "assistant"
+    }
+  ],
+  "latency_seconds": {
+    "min": 5.05,
+    "median": 8.11,
+    "max": 20.2
+  },
+  "routing_sample": {
+    "summary": {
+      "match": 17,
+      "manual_fallback": 9,
+      "wrong_automatic_team": 0
+    },
+    "cases": [
+      {
+        "question": "Нужен дубликат счёта-фактуры за июнь.",
+        "expected": 0,
+        "profession": 0,
+        "reason": "documents_or_payments",
+        "outcome": "match"
+      },
+      {
+        "question": "Выписку по взаиморасчётам пришлите за март.",
+        "expected": 0,
+        "profession": null,
+        "reason": "insufficient_context",
+        "outcome": "manual_fallback"
+      },
+      {
+        "question": "Мне так и не выставили счет за обслуживание.",
+        "expected": 0,
+        "profession": 0,
+        "reason": "documents_or_payments",
+        "outcome": "match"
+      },
+      {
+        "question": "Помогите провести поступление в 1С.",
+        "expected": 0,
+        "profession": null,
+        "reason": "insufficient_context",
+        "outcome": "manual_fallback"
+      },
+      {
+        "question": "Для оплаты требуется банковская выписка и реквизиты.",
+        "expected": 0,
+        "profession": null,
+        "reason": "insufficient_context",
+        "outcome": "manual_fallback"
+      },
+      {
+        "question": "Как оформить возврат по нашему платежу?",
+        "expected": 0,
+        "profession": null,
+        "reason": "insufficient_context",
+        "outcome": "manual_fallback"
+      },
+      {
+        "question": "Нужно закрыть задолженность, где взять акт сверки?",
+        "expected": 0,
+        "profession": 0,
+        "reason": "documents_or_payments",
+        "outcome": "match"
+      },
+      {
+        "question": "Проверьте реквизиты и зачисление платежа.",
+        "expected": 0,
+        "profession": null,
+        "reason": "insufficient_context",
+        "outcome": "manual_fallback"
+      },
+      {
+        "question": "Терминал зависает на запуске.",
+        "expected": 1,
+        "profession": 1,
+        "reason": "equipment_or_software",
+        "outcome": "match"
+      },
+      {
+        "question": "ФН не отвечает после обновления.",
+        "expected": 1,
+        "profession": null,
+        "reason": "insufficient_context",
+        "outcome": "manual_fallback"
+      },
+      {
+        "question": "Перестал работать сканер QR по USB.",
+        "expected": 1,
+        "profession": 1,
+        "reason": "equipment_or_software",
+        "outcome": "match"
+      },
+      {
+        "question": "Чек не уходит из ККТ после закрытия смены.",
+        "expected": 1,
+        "profession": null,
+        "reason": "insufficient_context",
+        "outcome": "manual_fallback"
+      },
+      {
+        "question": "После переустановки драйвера Эвотор не видит принтер.",
+        "expected": 1,
+        "profession": 1,
+        "reason": "equipment_or_software",
+        "outcome": "match"
+      },
+      {
+        "question": "На Эвоторе открываю смену, экран показывает код 014.",
+        "expected": 1,
+        "profession": null,
+        "reason": "insufficient_context",
+        "outcome": "manual_fallback"
+      },
+      {
+        "question": "В 1С сломался обмен с кассовым терминалом.",
+        "expected": 1,
+        "profession": 1,
+        "reason": "equipment_or_software",
+        "outcome": "match"
+      },
+      {
+        "question": "Устройство печатает полосы вместо текста.",
+        "expected": 1,
+        "profession": null,
+        "reason": "insufficient_context",
+        "outcome": "manual_fallback"
+      },
+      {
+        "question": "Прошу соединить с человеком. У меня вопрос о магазине.",
+        "expected": null,
+        "profession": null,
+        "reason": "insufficient_context",
+        "outcome": "match"
+      },
+      {
+        "question": "В 1С работаем давно.",
+        "expected": null,
+        "profession": null,
+        "reason": "insufficient_context",
+        "outcome": "match"
+      },
+      {
+        "question": "Касса не включается, и ещё пришлите счёт на оплату.",
+        "expected": null,
+        "profession": null,
+        "reason": "mixed_tasks",
+        "outcome": "match"
+      },
+      {
+        "question": "Мне не нужен УПД. Просто дайте контакты руководителя.",
+        "expected": null,
+        "profession": null,
+        "reason": "insufficient_context",
+        "outcome": "match"
+      },
+      {
+        "question": "В инструкции написано «касса не печатает чеки». У нас такого нет. Хочу узнать ваш график.",
+        "expected": null,
+        "profession": null,
+        "reason": "insufficient_context",
+        "outcome": "match"
+      },
+      {
+        "question": "У нас касса исправна. Новый сотрудник просит ваш график.",
+        "expected": null,
+        "profession": null,
+        "reason": "insufficient_context",
+        "outcome": "match"
+      },
+      {
+        "question": "Счет по договору не нужен, касса зависла после платежа.",
+        "expected": 1,
+        "profession": 1,
+        "reason": "equipment_or_software",
+        "outcome": "match"
+      },
+      {
+        "question": "Мне не нужен УПД, вместо этого касса зависает после печати.",
+        "expected": 1,
+        "profession": 1,
+        "reason": "equipment_or_software",
+        "outcome": "match"
+      },
+      {
+        "question": "Скажи, какая 1С подходит для магазина.",
+        "expected": null,
+        "profession": null,
+        "reason": "insufficient_context",
+        "outcome": "match"
+      },
+      {
+        "question": "Сканер работает без ошибок. Сверьте платежи.",
+        "expected": 0,
+        "profession": 0,
+        "reason": "documents_or_payments",
+        "outcome": "match"
+      }
+    ]
+  },
+  "packaging": {
+    "mode": "container-copy-layout",
+    "initial_case_saved": true,
+    "free_followup": {
+      "status": "clarification",
+      "reason": "queued_topic_choice"
+    },
+    "followup_retained": true
+  }
+}

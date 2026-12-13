@@ -16,5 +16,5 @@ def build_support_runtime(store):
     rag = build_answer_rag(settings.docs_dir)
     return SimpleNamespace(settings=settings, conversations=store,
         answer_service=AnswerService(rag, settings),
-        source_first_service=SourceFirstService(rag, settings, settings.docs_dir.parent.parent),
+        source_first_service=SourceFirstService(rag, settings, settings.docs_dir.parent.parent, retail_glossary=True),
         logger=logging.getLogger('support.api'))

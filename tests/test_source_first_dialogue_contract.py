@@ -597,6 +597,34 @@ def test_frozen_d03_unknown_code_never_returns_fn231_fact_or_exact_fallback(tmp_
     assert "Что именно перестало работать" in answer.text
 
 
+def test_technical_section_requires_reported_code_from_heading_or_clock_symptom():
+    from app.source_first_service import (
+        _source_error_codes, _source_error_matches_client, _technical_section_covers_observed_subject,
+    )
+
+    section = {
+        "title": "Расхождение времени кассы и планшета",
+        "section": "1. Ошибка при работе с кассой (3922). Дата и время в ККМ меньше",
+        "text": "Посмотрите время, указанное на последнем напечатанном чеке.",
+    }
+    printing = DialogueState(intent="device", operation="diagnose")
+    printing.symptom = Fact.span("касса перестала печатать чеки", 1)
+    clock = DialogueState(intent="device", operation="diagnose")
+    clock.symptom = Fact.span("дата и время различаются", 1)
+    error = DialogueState(intent="device", operation="diagnose")
+    error.error = Fact.span("ошибка 3922", 1)
+    no_code = {**section, "section": "2. Дата и время на кассе и планшете различаются"}
+
+    assert _source_error_codes(section) == {"3922"}
+    assert not _source_error_matches_client(printing, section)
+    assert _source_error_matches_client(error, section)
+    assert not _technical_section_covers_observed_subject(printing, section)
+    assert not _technical_section_covers_observed_subject(printing, no_code)
+    assert _technical_section_covers_observed_subject(clock, no_code)
+    assert _technical_section_covers_observed_subject(error, section)
+    assert not _source_error_codes({**section, "section": "Настройки в версии 2.12"})
+
+
 def test_unconfirmed_error_code_followup_uses_known_context_without_repeating_question():
     from app.dialogue_state import Fact
     from app.source_first_service import _unconfirmed_error_code_reply

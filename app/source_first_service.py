@@ -264,7 +264,8 @@ def _shown_section_limit(question: str, selected: dict, sections: list[dict],
 
 _GENERAL_CONCEPTUAL_FORM = re.compile(
     r"\b(?:что\s+(?:такое|означает|значит|делает|представляет\s+собой)|кто\s+такой|"
-    r"чем\s+(?:отличает\w*|различает\w*)|в\s+ч[её]м\s+(?:разниц\w*|отличи\w*)|"
+    r"чем\s+(?:(?:он|она|оно|они|это)\s+)?(?:отличает\w*|различает\w*)|"
+    r"в\s+ч[её]м\s+(?:разниц\w*|отличи\w*)|"
     r"сравни\w*|сопоставь\w*|как\s+(?:это\s+)?работа\w*|принцип\s+работ\w*|"
     r"зачем\b|для\s+чего\b|с\s+какой\s+целью\b|"
     r"почему\s+(?:нуж\w*|использу\w*|применя\w*|создан\w*)|"
@@ -288,7 +289,8 @@ _CONCEPTUAL_NORMATIVE_CLAIM = re.compile(
     r"\b(?:сертификат\w*|подтвержден\w*\s+от\s+налог\w*|"
     r"обязательн\w*|закон\w*|законодательств\w*|"
     r"должен|должна|должны|необходимо|тариф\w*|"
-    r"официальн\w*|недействительн\w*|незаконн\w*|правомер\w*)\b", re.I)
+    r"официальн\w*|недействительн\w*|незаконн\w*|правомер\w*)\b|"
+    r"\b(?:вс[её],?\s+что\s+нужно|достаточно)\b[^.!?]*\bдоговор\w*\b", re.I)
 _CONCEPTUAL_ACTION_SENTENCE = re.compile(
     r"^\s*(?:попрос\w*|сопостав\w*|свер\w*|уточн\w*|убед\w*|"
     r"проверь\w*|провер\w*|открой\w*|перейд\w*|нажм\w*|выбер\w*|"
@@ -743,6 +745,14 @@ def _observation_explanation(message: str, state: DialogueState, selected: dict)
     return (observation, candidates[0]) if len(candidates) == 1 else None
 
 
+_CLOCK_DISCREPANCY = re.compile(
+    r"\b(?:расхожд\w*|различ\w*|несовпад\w*|сбил\w*|неверн\w*|неправильн\w*)\s+"
+    r"(?:(?:в\s+)?(?:дат\w*\s+(?:и\s+)?)?врем\w*|дат\w*)\b|"
+    r"\b(?:врем\w*|дат\w*)\b[^.!?]{0,40}\b(?:расход\w*|различа\w*|не\s+совпад\w*|сбил\w*|меньше|больше)\b",
+    re.I,
+)
+
+
 def _technical_section_covers_observed_subject(state: DialogueState,
                                               selected: dict | None) -> bool:
     """Reject workflow evidence that does not cover the customer's target.
@@ -751,7 +761,7 @@ def _technical_section_covers_observed_subject(state: DialogueState,
     solves the task. Use the full reducer-owned task evidence when the current
     turn has no separately extracted object.
     """
-    if not selected or not state.symptom:
+    if not selected:
         return True
     task = state.task_context
     observed = " ".join(filter(None, [
@@ -761,6 +771,17 @@ def _technical_section_covers_observed_subject(state: DialogueState,
         task.object_reference.value if task and task.object_reference else None,
         *((fact.value for fact in task.goals) if task else ()),
     ]))
+    if not _source_error_matches_client(state, selected):
+        return False
+    heading = " ".join((selected["title"], selected["section"]))
+    if (state.operation == "diagnose" and observed and _CLOCK_DISCREPANCY.search(heading)
+            and not (_CLOCK_DISCREPANCY.search(observed) or _source_error_codes(selected))):
+        # A check for an explicitly observed clock mismatch is different from
+        # a generic device failure. References to receipts inside the steps
+        # are not evidence that the source diagnoses receipt printing.
+        return False
+    if not state.symptom:
+        return True
     observed_terms = content_terms(observed) - _GENERIC_SCOPE_TERMS
     # Confirmed system names only establish scope. They cannot by themselves
     # make an article about a neighboring workflow relevant.
@@ -836,13 +857,18 @@ def _initial_diagnostic_checks(sections: list[dict]) -> list[dict]:
 
 
 def _source_error_codes(selected: dict | None) -> set[str]:
-    """Return numeric error identifiers from an explicitly error-scoped title."""
+    """Return numeric error identifiers from the title or the selected heading."""
     if not selected:
         return set()
     title = str(selected.get("title") or "")
-    if not re.search(r"(?:ошибк\w*|error|код|\bфн\b|\bfn\b)", title, re.I):
-        return set()
-    return {value.lstrip("-") for value in re.findall(r"(?<!\w)-?\d{2,5}(?!\w)", title)}
+    title_codes = (re.findall(r"(?<!\w)-?\d{2,5}(?!\w)", title)
+                   if re.search(r"(?:ошибк\w*|error|код|\bфн\b|\bfn\b)", title, re.I) else [])
+    heading = str(selected.get("section") or "")
+    heading_codes = re.findall(
+        r"\b(?:ошибк\w*|error|код)\s+(?:(?:фн|fn|ккт)\s+)?(-?\d{2,5})\b|"
+        r"\b(?:ошибк\w*|error)\b[^().;!?]{0,80}\((-?\d{2,5})\)", heading, re.I)
+    specific_codes = {value.lstrip("-") for group in heading_codes for value in group if value}
+    return specific_codes or {value.lstrip("-") for value in title_codes}
 
 
 def _source_error_matches_client(state: DialogueState, selected: dict | None) -> bool:
@@ -856,7 +882,8 @@ def _source_error_matches_client(state: DialogueState, selected: dict | None) ->
         # A standalone definition such as “What does FN 231 mean?” is not an
         # assertion that the customer's device is showing that code.
         return True
-    confirmed = {fact.value.lstrip("-") for fact in state.error_codes}
+    confirmed = {fact.value.lstrip("-") for fact in state.error_codes
+                 if re.fullmatch(r"-?\d{2,5}", fact.value)}
     if not confirmed and state.error:
         confirmed = {value.lstrip("-") for value in
                      re.findall(r"(?<!\w)-?\d{2,5}(?!\w)", state.error.value)}
@@ -926,6 +953,7 @@ def _safe_general_knowledge_question(user_message: str, state: DialogueState, *,
                                      classified_information: bool = False) -> bool:
     """Allow model-only text for low-risk conceptual explanations only."""
     return bool(state.intent == "general" and state.operation == "explain"
+        and not (state.symptom or state.error or state.error_codes)
         and (classified_information or _GENERAL_CONCEPTUAL_FORM.search(user_message))
         and not _GENERAL_KNOWLEDGE_BLOCK.search(user_message)
         and not _has_named_product_context(state)
@@ -933,6 +961,34 @@ def _safe_general_knowledge_question(user_message: str, state: DialogueState, *,
         and not re.search(r"[«\"][^»\"]+[»\"]", user_message)
         and not re.search(r"\b[A-Za-zА-Яа-яЁё]*[a-zа-яё]+[A-ZА-ЯЁ][A-Za-zА-Яа-яЁё]*\b", user_message)
         and not unsafe_operation_issue(user_message))
+
+
+_RETAIL_GLOSSARY = (
+    (re.compile(r"\b(?:офд|оператор\w*\s+фискальн\w*\s+данн\w*)\b", re.I),
+     "ОФД — оператор фискальных данных. Он принимает данные о чеках от кассы, "
+     "хранит их и передаёт в ФНС."),
+    (re.compile(r"\b(?:фн|фискальн\w*\s+накопител\w*)\b", re.I),
+     "Фискальный накопитель (ФН) — часть кассы. Он записывает и хранит фискальные документы."),
+)
+_GLOSSARY_DEFINITION = re.compile(r"\b(?:что\s+такое|что\s+означает|зачем|для\s+чего)\b", re.I)
+_GLOSSARY_COMPARISON = re.compile(r"\b(?:отлич\w*|разниц\w*|различ\w*|одно\s+и\s+то\s+же)\b", re.I)
+_GLOSSARY_REFERENCE = re.compile(r"\b(?:он|она|оно|они|это|него|неё|нее)\b", re.I)
+
+
+def _retail_glossary_answer(user_message: str, state: DialogueState) -> str | None:
+    """Describe basic functions without vendor-specific requirements or procedures."""
+    if (not _safe_general_knowledge_question(user_message, state)
+            or re.search(r"\b(?:если|можно\s+ли|нужно\s+ли|обязан\w*|без\s+офд)\b", user_message, re.I)):
+        return None
+    references = (user_message,)
+    if (_GLOSSARY_COMPARISON.search(user_message) and _GLOSSARY_REFERENCE.search(user_message)
+            and state.relation in {"continue", "answer_to_clarification"} and state.task
+            and _safe_general_knowledge_question(state.task.value, state)):
+        references += (state.task.value,)
+    facts = [fact for term, fact in _RETAIL_GLOSSARY if any(term.search(ref) for ref in references)]
+    if _GLOSSARY_COMPARISON.search(user_message):
+        return " ".join(facts) if len(facts) == 2 else None
+    return " ".join(facts) if facts and _GLOSSARY_DEFINITION.search(user_message) else None
 
 
 def _has_named_product_context(state: DialogueState) -> bool:
@@ -2034,8 +2090,9 @@ def _source_sections(rag, retrieval, root: Path, max_sections: int = 4,
 
 
 class SourceFirstService:
-    def __init__(self, rag, settings: Settings, root: Path):
+    def __init__(self, rag, settings: Settings, root: Path, *, retail_glossary: bool = False):
         self.rag, self.settings, self.root = rag, settings, root
+        self.retail_glossary = retail_glossary
 
     def _read_only_handoff_limit(self, state, question, retrieval):
         """Inspect an article only for an exact conditional handoff limit.
@@ -3025,6 +3082,12 @@ class SourceFirstService:
         # retrieval-ready; do not convert “help me figure out cash registers”
         # into a technical search or a false evidence failure.
         coordinator_route = decision.get("route") if isinstance(decision, dict) else None
+        if self.retail_glossary and coordinator_route is None:
+            glossary_answer = _retail_glossary_answer(user_message, state)
+            if glossary_answer is not None:
+                return Answer(glossary_answer, scenario="answer", scenario_reason="retail_glossary_definition",
+                              generation_status="generated", validation_status="curated_glossary",
+                              duration_ms=round((perf_counter()-started)*1000), **base)
         coordinator_selected_retrieval = coordinator_route in {"grounded_information", "technical_action"}
         broad_explanation = (not coordinator_selected_retrieval
             and state.intent == "general" and state.operation == "explain"
@@ -3617,6 +3680,13 @@ class SourceFirstService:
                     trace["retry_error"] = type(exc).__name__
             base["retrieval_diagnostics"]["planner_reselection"] = trace
             if selected["id"] == trace["rejected_section"]:
+                equipment = state.task_entity("equipment")
+                if state.symptom and equipment and not _generic_equipment_value(equipment):
+                    return self._escalate(
+                        "Модель и описание проблемы уже есть. По этим данным не нашёл подтверждённой "
+                        "проверки. Можно запросить специалиста кнопкой ниже.",
+                        "selected_evidence_does_not_cover_symptom",
+                        "no_applicable_section_for_confirmed_model_and_symptom", started, **base)
                 clarification = (
                     "Какой статус или текст ошибки вернул запрос интеграции? "
                     "Виден ли документ в журнале сервиса?"

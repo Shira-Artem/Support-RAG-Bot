@@ -17,6 +17,34 @@ class NoConceptSearch:
         raise AssertionError("An ordinary conceptual explanation does not need retrieval")
 
 
+def test_crm_glossary_preserves_context_in_comparison(tmp_path):
+    root_question = "Зачем магазину ОФД?"
+    state = DialogueState(intent="general", operation="explain", task=Fact.span(root_question, 1))
+    service = SourceFirstService(NoConceptSearch(), settings(tmp_path), ROOT, retail_glossary=True)
+
+    answer = asyncio.run(service.answer(root_question, state=state))
+    assert answer.scenario_reason == "retail_glossary_definition"
+    assert "оператор фискальных данных" in answer.text
+    assert "накопитель" not in answer.text
+
+    followup = "Чем он отличается от фискального накопителя?"
+    state.relation = "continue"
+    answer = asyncio.run(service.answer(followup, state=state))
+    assert answer.scenario_reason == "retail_glossary_definition"
+    assert "оператор фискальных данных" in answer.text
+    assert "записывает и хранит фискальные документы" in answer.text
+
+
+@pytest.mark.parametrize("question", [
+    "Как подключить ОФД?", "Можно ли работать без ОФД?",
+    "Зачем ОФД, если у кассы нет связи?", "Чем ОФД отличается от 1С?",
+])
+def test_crm_glossary_leaves_product_and_conditional_questions_to_normal_route(question):
+    from app.source_first_service import _retail_glossary_answer
+
+    assert _retail_glossary_answer(question, DialogueState(intent="general", operation="explain")) is None
+
+
 @pytest.mark.parametrize("question", [
     "Привет! Я недавно открыл небольшой магазин, вообще не понимаю, как работают онлайн-кассы. Можешь помочь?",
     "А ОФД и фискальный накопитель — это одно и то же?",
