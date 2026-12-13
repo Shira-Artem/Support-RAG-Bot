@@ -264,17 +264,17 @@ def _shown_section_limit(question: str, selected: dict, sections: list[dict],
 
 _GENERAL_CONCEPTUAL_FORM = re.compile(
     r"\b(?:что\s+(?:такое|означает|значит|делает|представляет\s+собой)|кто\s+такой|"
-    r"чем\s+(?:(?:он|она|оно|они|это)\s+)?(?:отличает\w*|различает\w*)|"
+    r"чем\s+(?:(?:он|она|оно|они|это|его|ее|их)\s+)?(?:\w+\s+)?(?:отличает\w*|различает\w*)|"
     r"в\s+ч[её]м\s+(?:разниц\w*|отличи\w*)|"
     r"сравни\w*|сопоставь\w*|как\s+(?:это\s+)?работа\w*|принцип\s+работ\w*|"
-    r"зачем\b|для\s+чего\b|с\s+какой\s+целью\b|"
+    r"зачем\b|для\s+чего\b|с\s+какой\s+целью\b|какую\s+роль\b|"
     r"почему\s+(?:нуж\w*|использу\w*|применя\w*|создан\w*)|"
     r"объясни\w*|расскажи\w*|what\s+is|define|compare)\b", re.I)
 _GENERAL_PURPOSE_FORM = re.compile(r"\b(?:зачем|для\s+чего|почему\s+нуж\w*)\b", re.I)
 _GENERAL_KNOWLEDGE_BLOCK = re.compile(
     r"\b(?:ошибк\w*|код\s*\d|\d{2,}|не\s+работ\w*|перестал\w*|не\s+переда\w*|"
     r"не\s+загружа\w*|как\s+(?:настро\w*|подключ\w*|исправ\w*|провер\w*|выполн\w*)|"
-    r"настро\w*|подключ\w*|исправ\w*|проверь\w*|выполн\w*|замен\w*|закры\w*|"
+    r"настро\w*|подключ\w*|исправ\w*|проверь\w*|выполн(?:ить|и(?:те)?|ять|яй(?:те)?|ени\w*)|замен\w*|закры\w*|"
     r"перерегистр\w*|по\s+закону|законодательств\w*|норматив\w*|требовани\w*|"
     r"актуальн\w*|на\s+сегодня|сейчас|тариф\w*|стоимост\w*|договор\w*|"
     r"фн\s*\d+|фискальн\w*\s+операц\w*)\b", re.I)
@@ -388,7 +388,8 @@ def _focus_terms(text: str) -> set[str]:
 
 _CONCEPT_SUBJECT_FORMS = (
     re.compile(r"\b(?:что\s+такое|что\s+означает|что\s+значит|кто\s+такой)\s+(.+?)(?:\s+и\s+зачем\b|[?!.]|$)", re.I),
-    re.compile(r"\b(?:как\s+работает|для\s+чего\s+нужен|зачем\s+нужен)\s+(.+?)(?:[?!.]|$)", re.I),
+    re.compile(r"\b(?:зачем|для\s+чего)\s+(?:[\w-]+\s+){0,2}?нуж(?:ен|на|но|ны)\s+(.+?)(?:[?!.]|$)", re.I),
+    re.compile(r"\bкак\s+работает\s+(.+?)(?:[?!.]|$)", re.I),
 )
 
 
@@ -492,7 +493,8 @@ def _coherent_information_sources(question: str, selected: list):
 def _conceptually_answering_sentence(sentence: str, question: str,
                                      grounded_subject: str | None = None) -> bool:
     """Require a conceptual fact, and both sides of a comparison in that fact."""
-    if (_CONCEPTUAL_ACTION_SENTENCE.search(sentence)
+    if (sentence.rstrip().endswith(":")
+            or _CONCEPTUAL_ACTION_SENTENCE.search(sentence)
             or evidence_role(sentence) != "fact"
             or evidence_kind(sentence) in {"procedure", "interface"}
             or unsafe_operation_issue(sentence)):
@@ -509,7 +511,10 @@ def _conceptually_answering_sentence(sentence: str, question: str,
         # The validated object is an exact client span. In a purpose question
         # it avoids treating a beneficiary ("for the shop owner") as part of
         # the concept that the source must define.
-        subject = _focus_terms(grounded_subject) if grounded_subject else _concept_subject_terms(question)
+        named_subject = _concept_subject_terms(question)
+        grounded_terms = _focus_terms(grounded_subject or "")
+        subject = (grounded_terms if grounded_terms and grounded_terms <= named_subject
+                   else named_subject or grounded_terms)
         if subject:
             return _names_concept(sentence, subject)
         return bool(_focus_terms(question) & _focus_terms(sentence))
@@ -950,9 +955,11 @@ def _bounded_support_intake(state: DialogueState, history: list[dict] | None):
 
 
 def _safe_general_knowledge_question(user_message: str, state: DialogueState, *,
-                                     classified_information: bool = False) -> bool:
+                                     classified_information: bool = False,
+                                     allow_generic_device: bool = False) -> bool:
     """Allow model-only text for low-risk conceptual explanations only."""
-    return bool(state.intent == "general" and state.operation == "explain"
+    return bool((state.intent == "general" or allow_generic_device and state.intent == "device")
+        and state.operation == "explain"
         and not (state.symptom or state.error or state.error_codes)
         and (classified_information or _GENERAL_CONCEPTUAL_FORM.search(user_message))
         and not _GENERAL_KNOWLEDGE_BLOCK.search(user_message)
@@ -970,20 +977,26 @@ _RETAIL_GLOSSARY = (
     (re.compile(r"\b(?:фн|фискальн\w*\s+накопител\w*)\b", re.I),
      "Фискальный накопитель (ФН) — часть кассы. Он записывает и хранит фискальные документы."),
 )
-_GLOSSARY_DEFINITION = re.compile(r"\b(?:что\s+такое|что\s+означает|зачем|для\s+чего)\b", re.I)
+_GLOSSARY_DEFINITION = re.compile(r"\b(?:что\s+такое|что\s+означает|зачем|для\s+чего|какую\s+роль|объясни\w*\s+роль|опиши\w*\s+роль)\b", re.I)
 _GLOSSARY_COMPARISON = re.compile(r"\b(?:отлич\w*|разниц\w*|различ\w*|одно\s+и\s+то\s+же)\b", re.I)
-_GLOSSARY_REFERENCE = re.compile(r"\b(?:он|она|оно|они|это|него|неё|нее)\b", re.I)
+_GLOSSARY_REFERENCE = re.compile(r"\b(?:он|она|оно|они|это|него|неё|нее|его|её|ее|их)\b", re.I)
 
 
 def _retail_glossary_answer(user_message: str, state: DialogueState) -> str | None:
     """Describe basic functions without vendor-specific requirements or procedures."""
-    if (not _safe_general_knowledge_question(user_message, state)
+    if (not _safe_general_knowledge_question(user_message, state,
+            classified_information=bool(_GLOSSARY_DEFINITION.search(user_message)
+                                        or _GLOSSARY_COMPARISON.search(user_message)),
+            allow_generic_device=True)
+            or bool(state.task_context and (state.task_context.symptom or state.task_context.error))
             or re.search(r"\b(?:если|можно\s+ли|нужно\s+ли|обязан\w*|без\s+офд)\b", user_message, re.I)):
         return None
     references = (user_message,)
     if (_GLOSSARY_COMPARISON.search(user_message) and _GLOSSARY_REFERENCE.search(user_message)
             and state.relation in {"continue", "answer_to_clarification"} and state.task
-            and _safe_general_knowledge_question(state.task.value, state)):
+            and _safe_general_knowledge_question(state.task.value, state,
+                classified_information=bool(_GLOSSARY_DEFINITION.search(state.task.value)),
+                allow_generic_device=True)):
         references += (state.task.value,)
     facts = [fact for term, fact in _RETAIL_GLOSSARY if any(term.search(ref) for ref in references)]
     if _GLOSSARY_COMPARISON.search(user_message):
@@ -3082,7 +3095,7 @@ class SourceFirstService:
         # retrieval-ready; do not convert “help me figure out cash registers”
         # into a technical search or a false evidence failure.
         coordinator_route = decision.get("route") if isinstance(decision, dict) else None
-        if self.retail_glossary and coordinator_route is None:
+        if self.retail_glossary and coordinator_route in (None, "grounded_information"):
             glossary_answer = _retail_glossary_answer(user_message, state)
             if glossary_answer is not None:
                 return Answer(glossary_answer, scenario="answer", scenario_reason="retail_glossary_definition",
@@ -4571,24 +4584,27 @@ class SourceFirstService:
         previous_unknown_code_followup = any(item.get("role") == "assistant"
             and item.get("scenario_reason") == "planner_could_not_select_clarification"
             for item in (history or [])[:-1])
+        explicitly_unknown = bool(state.task_context and "error_code" in state.task_context.unknown_facts)
         same_unknown_code_question = bool(state.expected
             and state.expected.slot == "details"
-            and state.expected.question == _unknown_code_followup_question())
+            and (state.expected.reason == "planner_could_not_select_clarification"
+                 or state.expected.question == _unknown_code_followup_question()))
         if (mode == "clarify" and state.intent == "device" and state.symptom
                 and not state.error_codes and state.task_entity("manufacturer")
                 and same_unknown_code_question):
-            # The customer has already said the code is unknown after this
-            # exact prompt. Preserve that fact and stop cycling on it.
-            return self._escalate(
-                "Понял, код ошибки сейчас неизвестен. Повторять тот же вопрос не буду; "
-                "по имеющимся сведениям следующий подтверждённый безопасный шаг не найден. "
+            lead = "Понял, код ошибки сейчас неизвестен. " if explicitly_unknown else ""
+            return self._escalate(lead +
+                "По имеющимся сведениям следующий подтверждённый безопасный шаг не найден. "
                 "Запросите специалиста кнопкой ниже.",
                 "clarification_exhausted", "unknown_code_followup_already_answered",
                 started, **base)
         if (mode == "clarify" and state.intent == "device" and state.symptom
                 and not state.error_codes and state.task_entity("manufacturer")
                 and not previous_unknown_code_followup):
-            return Answer(_unknown_code_followup_question(), scenario="clarify",
+            question = (_unknown_code_followup_question() if explicitly_unknown else
+                        "Чтобы проверить причину, уточните, какое действие не проходит, "
+                        "какой результат вы видите и меняется ли он при повторе.")
+            return Answer(question, scenario="clarify",
                 scenario_reason="planner_could_not_select_clarification",
                 clarification_slot="details", generation_status="clarification",
                 duration_ms=round((perf_counter()-started)*1000), **base)

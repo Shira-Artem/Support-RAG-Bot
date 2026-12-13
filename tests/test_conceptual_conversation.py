@@ -22,16 +22,29 @@ def test_crm_glossary_preserves_context_in_comparison(tmp_path):
     state = DialogueState(intent="general", operation="explain", task=Fact.span(root_question, 1))
     service = SourceFirstService(NoConceptSearch(), settings(tmp_path), ROOT, retail_glossary=True)
 
-    answer = asyncio.run(service.answer(root_question, state=state))
+    decision = {"route": "grounded_information"}
+    answer = asyncio.run(service.answer(root_question, state=state, coordinator_decision=decision))
     assert answer.scenario_reason == "retail_glossary_definition"
     assert "оператор фискальных данных" in answer.text
     assert "накопитель" not in answer.text
 
-    followup = "Чем он отличается от фискального накопителя?"
+    followup = "А чем его функции отличаются от функций ФН?"
     state.relation = "continue"
-    answer = asyncio.run(service.answer(followup, state=state))
+    answer = asyncio.run(service.answer(followup, state=state, coordinator_decision=decision))
     assert answer.scenario_reason == "retail_glossary_definition"
     assert "оператор фискальных данных" in answer.text
+    assert "записывает и хранит фискальные документы" in answer.text
+
+
+def test_crm_glossary_answers_generic_device_role(tmp_path):
+    question = "Какую роль в ККТ выполняет фискальный накопитель?"
+    state = DialogueState(intent="device", operation="explain", task=Fact.span(question, 1))
+    service = SourceFirstService(NoConceptSearch(), settings(tmp_path), ROOT, retail_glossary=True)
+
+    answer = asyncio.run(service.answer(
+        question, state=state, coordinator_decision={"route": "grounded_information"}))
+
+    assert answer.scenario_reason == "retail_glossary_definition"
     assert "записывает и хранит фискальные документы" in answer.text
 
 

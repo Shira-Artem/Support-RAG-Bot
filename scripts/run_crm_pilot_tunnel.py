@@ -18,13 +18,15 @@ from urllib.request import urlopen
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--crm-root', type=Path, required=True)
+    parser.add_argument('--crm-env-file', type=Path)
+    parser.add_argument('--url-file', type=Path)
     args = parser.parse_args()
     root = args.crm_root.resolve()
     from dotenv import dotenv_values
-    values = dotenv_values(root / '.local/crm.env')
+    values = dotenv_values(args.crm_env_file or root / '.local/crm.env')
     if values.get('MYSQL_HOST') != '127.0.0.1' or values.get('MYSQL_DB') != 'crm_rag_demo':
         raise SystemExit('Only the isolated CRM pilot is permitted')
-    target = root / '.local/webapp-url.txt'
+    target = args.url_file or root / '.local/webapp-url.txt'
     while True:
         process = subprocess.Popen([
             'ssh', '-T', '-o', 'BatchMode=yes', '-o', 'StrictHostKeyChecking=no',
