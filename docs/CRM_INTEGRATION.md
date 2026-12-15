@@ -69,5 +69,12 @@ Content-Type: application/json
 ## Миграции CRM
 
 Перед включением интеграции примените основную схему CRM и миграции поддержки командой
-`tools/apply_support_schema.py --env-file <private-db-env>`, включая `0009_staff_notifications` и `0010_crm_case_read_state`.
-Отдельную миграцию `0008_rag` примените командой `tools/apply_rag_schema.py --env-file <private-db-env>`.
+`tools/apply_support_schema.py --env-file <private-db-env>`, включая `0009_staff_notifications`,
+`0010_crm_case_read_state` и `0011_bot_greetings`. Отдельную миграцию `0008_rag` примените
+командой `tools/apply_rag_schema.py --env-file <private-db-env>`.
+
+Для возврата из общей переписки настройте фактический `TG_REF_BOT_USERNAME` в контуре
+Telegram и `MAX_BOT_NAME` в контуре MAX. После регистрации HTTPS-страницы `/support`
+как Mini App нужного MAX-бота задайте ему `SUPPORT_MAX_NATIVE_APP=1`.
+Обычный HTTPS-вход в ту же переписку доступен через кнопку до регистрации приложения.
+[Локальные сценарии двух каналов](../reports/manual_system_test_20261212/probbot_tg_max_acceptance_20261214.md).
